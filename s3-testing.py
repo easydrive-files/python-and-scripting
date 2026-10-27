@@ -3,9 +3,13 @@
 
 import subprocess
 from pathlib import Path
+import os
+from dotenv import load_dotenv
 
-rclone = Path(__file__).resolve().parent/"rclone"/"rclone.exe" #Finding RClone based off parent folder
-s3_config_path = Path(__file__).resolve().parent/"config"/"s3"/"config.conf" #Finding the custom config file
+load_dotenv()
+
+rclone = Path(os.getenv("RCLONE_BINARY_LOCATION"))
+s3_config_path = Path(os.getenv("RCLONE_CONFIG_LOCATION"))
 
 #Variables that is allowed to be modular/interchangable
 command = 'mount' #Command to mount for rclone, currently set to mount for this file
