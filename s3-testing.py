@@ -4,7 +4,25 @@
 import subprocess
 from pathlib import Path
 import os
+import string, sys
 from dotenv import load_dotenv
+
+def get_unused_drive_letters():
+    if sys.platform != "win32":
+        raise OSError("This script only works on Windows.")
+        
+    # Get all drive letters that are currently taken/used
+    # .strip(":\\") converts 'C:\\' into just 'C'
+    used_drives = {drive.strip(":\\") for drive in os.listdrives()}
+
+    # Filter the alphabet to find what is left over
+    available_letters = [
+        f"{letter}:" 
+        for letter in list(string.ascii_uppercase)
+        if letter not in used_drives
+    ]
+    
+    return available_letters
 
 load_dotenv()
 
@@ -14,7 +32,7 @@ s3_config_path = Path(os.getenv("RCLONE_CONFIG_LOCATION"))
 #Variables that is allowed to be modular/interchangable
 command = 'mount' #Command to mount for rclone, currently set to mount for this file
 mount_name = 'TestMount:' #Name of the mount itself
-drive = 'y:' #Setting a name for the drive, currently y
+drive = get_unused_drive_letters()[-1] # Uses get_unused_drive_letters() to choose a drive letter automatically. Currently [-1] is used to choose the lowest alphabetical value available (probably Z or Y) but could be a selection from a list in the future
 caching = '--vfs-cache-mode' #Enabling VFS Caching 
 permission = 'writes' #Caching files for user to access
 logging_level = '-v' #Allowing verbose logging
