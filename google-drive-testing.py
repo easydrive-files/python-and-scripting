@@ -7,24 +7,7 @@ from pathlib import Path
 import os
 import string, sys
 from dotenv import load_dotenv
-
-
-class CannotFindGoogleDrive(Exception):
-    """Exception raised when RClone Can't Find Google Drive"""
-    pass
-
-
-class CouldNotMount(Exception):
-    """Exception raised if RClone cannot reconnect or mount at all"""
-    pass
-
-
-#Check if Rclone exists
-def check_Rclone():
-    try:
-        check = subprocess.run([rclone], capture_output=True) #Testing if rclone is up
-    except FileNotFoundError:
-        print("RClone is not installed on your computer, or it is not listed in the correct directory!")
+import check
 
 
 #Reconnecting RClone over
@@ -39,7 +22,7 @@ def reconnect_drive():
             google_drive_config_path], 
             input=b"y\ny\n") #Using old shared_id method
     except subprocess.CalledProcessError:
-        raise CouldNotMount("RClone Could Not Mount This Drive")
+        raise check.CouldNotMount("RClone Could Not Mount This Drive")
 
 
 def check_drive_state():
@@ -82,7 +65,7 @@ logging_level = '-v' #Allowing verbose logging
 remote_control = '--rc' #Setting to allow remote access
 config = '--config'
 
-check_Rclone() #Check if RClone is installed
+check.check_Rclone() #Check if RClone is installed
 
 #Mounting the drive
 try:
@@ -95,7 +78,7 @@ try:
         reconnect_drive() #Attempt to reconnect
         pass
     else:
-        raise CannotFindGoogleDrive("Could not connect to Google Drive")
+        raise check.CannotFindGoogleDrive("Could not connect to Google Drive")
 
     subprocess.run([
         rclone, 
@@ -108,7 +91,7 @@ try:
         remote_control,
         config,
         google_drive_config_path])
-except CannotFindGoogleDrive as e:
+except check.CannotFindGoogleDrive as e:
     print(e)
-except CouldNotMount as e:
+except check.CouldNotMount as e:
     print(e)

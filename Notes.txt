@@ -41,3 +41,31 @@ client_id =
 #Since all of these values are empty, it sends it directly to google drive for us to auto mount
 #Adding Pexpect to expect certain prompts and answer them instead of the user
 https://pexpect.readthedocs.io/en/stable/overview.html 
+
+
+Code dump incase of failure:
+
+
+config_dump = get_rclone_config()
+
+result = subprocess.run(
+    [rclone, "config", "dump", "--config", google_drive_config_path],
+    capture_output=True,
+    text=True,  # Return strings instead of bytes.
+    check=True,
+)
+
+config_data = get_rclone_config() #Get the RClone dump converted into JSON data
+
+mount = list(config_data.keys()) #Grab mount details
+mount_name = " ".join(map(str, mount)) #Grab mount name
+
+drive = config_data.get(mount_name) #Grab drive details based off mount name
+
+#If the mount/drive exists and is configured correctly
+#Any data needed to be grabbed and passed around cane be handled here
+if drive: 
+    remote_type = drive.get("type") #The type of drive
+
+print(mount_name)
+print(remote_type)
