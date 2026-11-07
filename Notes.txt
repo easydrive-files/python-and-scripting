@@ -69,3 +69,8 @@ if drive:
 
 print(mount_name)
 print(remote_type)
+
+
+Command for experimenting the Core features:
+python core.py '.\config\google drive\config.conf' '.\letter.conf'
+python core.py '.\config\s3\config.conf' '.\letter.conf' 

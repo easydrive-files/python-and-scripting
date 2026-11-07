@@ -10,11 +10,11 @@ load_dotenv()
 rclone = Path(os.getenv("RCLONE_BINARY_LOCATION"))
 google_drive_config_path = Path(os.getenv("GOOGLE_DRIVE_CONFIG_LOCATION"))
 
-def get_rclone_config():
+def get_rclone_config(path):
     try:
         # Run rclone config dump to output the entire config as valid JSON
         result = subprocess.run(
-            [rclone, "config", "dump", "--config", google_drive_config_path], 
+            [rclone, "config", "dump", "--config", path], 
             capture_output=True, 
             text=True, 
             check=True
@@ -29,9 +29,9 @@ def get_rclone_config():
         return None
 
 
-def get_mount_name():
+def get_mount_name(path):
 
-    config_data = get_rclone_config() #Get the RClone dump converted into JSON data
+    config_data = get_rclone_config(path) #Get the RClone dump converted into JSON data
 
     mount = list(config_data.keys()) #Grab mount details
     mount_name = " ".join(map(str, mount)) #Grab mount name
@@ -39,10 +39,10 @@ def get_mount_name():
     return mount_name
 
 
-def get_remote_type():
-    config_data = get_rclone_config() #Get the RClone dump converted into JSON data
+def get_remote_type(path):
+    config_data = get_rclone_config(path) #Get the RClone dump converted into JSON data
 
-    mount_name = get_mount_name()
+    mount_name = get_mount_name(path)
 
     drive = config_data.get(mount_name) #Grab drive details based off mount name
 
