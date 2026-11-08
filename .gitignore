@@ -1,6 +1,6 @@
 .env
 rclone/
-Notes.txt\
+Notes.txt
 letter.conf
 config/
 __pycache__/
