@@ -74,6 +74,9 @@ def main(rclone_config_file, drive_name, letter):
         if drive_state == 0:
             print("Drive is here")
             pass
+        elif drive_state == 1:
+            reconnect_drive(rclone, config, rclone_config_file) #Attempt to reconnect
+            pass
         else:
             raise CannotFindGoogleDrive("Could not connect to Google Drive")
 
