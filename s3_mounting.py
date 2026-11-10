@@ -25,7 +25,7 @@ def main(rclone_config_file, drive_name, letter):
     #EX: ['Command', 'Parameter', 'etc']
     try:
         subprocess.run([rclone], capture_output=True) #Testing if rclone is up
-    except FileExistsError:
+    except FileNotFoundError:
         print("RClone is not installed on your computer, or it is not listed in the correct directory!")
 
     #Look and see the drive mount exists
