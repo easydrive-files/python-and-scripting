@@ -75,10 +75,10 @@ if __name__ == "__main__":
     #Check if everything passed
     if result.wasSuccessful():
         print("\nAll tests passed! Proceeding with the rest of the program...\n")
-        print("Application is now running...")
-        
+        print("Application is now running...")  
     else:
-        print(f"\n Tests failed! ({len(result.failures)} failures, {len(result.errors)} errors)")
+        print(f"\nTests failed! "f"({len(result.failures)} failures, "f"{len(result.errors)} errors)",file=sys.stderr,)
+        sys.exit(1)
 
 
     #Processing file info
@@ -103,5 +103,8 @@ if __name__ == "__main__":
     elif drive_type == "s3":
         print("Running S3 Script")
         s3_mounting.main(rclone_config, drive_name, letter)
+    else:
+        print (f"Remote type {drive_type} is not supported yet!")
+        sys.exit(1)
 
     #=============================================================
