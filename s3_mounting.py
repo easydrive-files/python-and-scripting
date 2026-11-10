@@ -29,7 +29,7 @@ def main(rclone_config_file, drive_name, letter):
         print("RClone is not installed on your computer, or it is not listed in the correct directory!")
 
     #Look and see the drive mount exists
-    test = subprocess.run([rclone, 'lsf', mount_name], capture_output=True)
+    test = subprocess.run([rclone, 'lsf', mount_name, config, rclone_config_file], capture_output=True)
 
     print("Is the drive accessible?:", test.returncode)
 

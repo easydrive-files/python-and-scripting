@@ -18,8 +18,17 @@ def get_rclone_config(path):
             text=True, 
             check=True
         )
+
+        data = json.loads(result.stdout)
+
+        # Strip any additional configs (there should only be one)
+        if data:
+            first_key = next(iter(data))
+            data = {first_key: data[first_key]}
+
         # Return the config jump as a JSON format
-        return json.loads(result.stdout)
+        return data
+        
     except subprocess.CalledProcessError as e:
         print(f"Error executing rclone: {e.stderr}")
         return None

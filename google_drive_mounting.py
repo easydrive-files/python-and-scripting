@@ -28,13 +28,13 @@ def check_Rclone(rclone):
 
 
 #Reconnecting RClone over
-def reconnect_drive(rclone, config_command, config_path):
+def reconnect_drive(rclone, mount_name, config_command, config_path):
     try:
         subprocess.run([
             rclone, 
             'config', 
             'reconnect', 
-            'Test-Google-Drive:', 
+            mount_name, 
             config_command, 
             config_path], 
             input=b"y\ny\n") #Using old shared_id method
@@ -73,9 +73,6 @@ def main(rclone_config_file, drive_name, letter):
 
         if drive_state == 0:
             print("Drive is here")
-            pass
-        elif drive_state == 1:
-            reconnect_drive(rclone, config, rclone_config_file) #Attempt to reconnect
             pass
         else:
             raise CannotFindGoogleDrive("Could not connect to Google Drive")
