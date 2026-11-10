@@ -21,10 +21,8 @@ def get_rclone_config(path):
 
         data = json.loads(result.stdout)
 
-        # Strip any additional configs (there should only be one)
-        if data:
-            first_key = next(iter(data))
-            data = {first_key: data[first_key]}
+        if len(data) != 1:
+            raise ValueError("Expected exactly one remote in the config file")
 
         # Return the config jump as a JSON format
         return data
