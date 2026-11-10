@@ -7,13 +7,9 @@ import os
 import string, sys
 from dotenv import load_dotenv
 
-load_dotenv()
-
-rclone = Path(os.getenv("RCLONE_BINARY_LOCATION"))
-s3_config_path = Path(os.getenv("S3_CONFIG_LOCATION"))
-
-
 def main(rclone_config_file, drive_name, letter):
+    load_dotenv()
+    rclone = Path(os.getenv("RCLONE_BINARY_LOCATION"))
 
     #Variables that is allowed to be modular/interchangable
     command = 'mount' #Command to mount for rclone, currently set to mount for this file

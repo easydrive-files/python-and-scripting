@@ -8,7 +8,6 @@ import json
 
 load_dotenv()
 rclone = Path(os.getenv("RCLONE_BINARY_LOCATION"))
-google_drive_config_path = Path(os.getenv("GOOGLE_DRIVE_CONFIG_LOCATION"))
 
 def get_rclone_config(path):
     try:
