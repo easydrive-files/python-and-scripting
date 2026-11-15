@@ -1,60 +1,43 @@
-
-from pathlib import Path
-import os
-from dotenv import load_dotenv
-import subprocess
-import re
+#==========Imports==========
 import json
-
-load_dotenv()
-rclone = Path(os.getenv("RCLONE_BINARY_LOCATION"))
+import subprocess
+from runtime import rclone_binary
+#==========================
 
 def get_rclone_config(path):
-    try:
-        # Run rclone config dump to output the entire config as valid JSON
-        result = subprocess.run(
-            [rclone, "config", "dump", "--config", path], 
-            capture_output=True, 
-            text=True, 
-            check=True
+    result = subprocess.run([
+        rclone_binary(),
+        "config", "dump",
+        "--config", str(path),
+    ], capture_output=True, text=True, encoding="utf-8",
+        check=True, stdin=subprocess.DEVNULL, timeout=30)
+
+    data = json.loads(result.stdout)
+
+    if not isinstance(data, dict) or len(data) != 1:
+        raise ValueError(
+            "The mount configuration must contain exactly one remote."
         )
 
-        data = json.loads(result.stdout)
+    name, settings = next(iter(data.items()))
+    if not name or not isinstance(settings, dict):
+        raise ValueError("Invalid remote configuration.")
 
-        if len(data) != 1:
-            raise ValueError("Expected exactly one remote in the config file")
+    return data
 
-        # Return the config jump as a JSON format
-        return data
-        
-    except subprocess.CalledProcessError as e:
-        print(f"Error executing rclone: {e.stderr}")
-        return None
-    except FileNotFoundError:
-        print("rclone CLI is not installed or not in your PATH.")
-        return None
+def get_remote(path):
+    name, settings = next(iter(get_rclone_config(path).items()))
+    remote_type = settings.get("type")
+
+    if remote_type not in ("drive", "s3"):
+        raise ValueError(f"Unsupported drive type: {remote_type!r}")
+
+    return name, remote_type
 
 
 def get_mount_name(path):
-
-    config_data = get_rclone_config(path) #Get the RClone dump converted into JSON data
-
-    mount = list(config_data.keys()) #Grab mount details
-    mount_name = " ".join(map(str, mount)) #Grab mount name
-
-    return mount_name
+    return get_remote(path)[0]
 
 
 def get_remote_type(path):
-    config_data = get_rclone_config(path) #Get the RClone dump converted into JSON data
-
-    mount_name = get_mount_name(path)
-
-    drive = config_data.get(mount_name) #Grab drive details based off mount name
-
-    #If the mount/drive exists and is configured correctly
-    #Any data needed to be grabbed and passed around cane be handled here
-    if drive: 
-        remote_type = drive.get("type") #The type of drive
-
-    return remote_type
+    return get_remote(path)[1]

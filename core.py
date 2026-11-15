@@ -1,110 +1,80 @@
-#The centralized script that calls and configures the every other script
+"""Run EasyDrive checks, read the Java-generated files, and dispatch the mount.
 
-'''
-Core Idea:
+Usage:
+    python core.py <mount-config.conf path> <driveLetter.conf path>
+"""
 
-Java/UI -> Core:
-1. Call upon testing scripts to handle a handful of unittests
-2. Upon approval from all tests, proceed with program
-3. Look off list of custom configs
-4. Pull needed data from configs
-5. Pass them into the scripts that mount the drive
+import os
+import sys
+import unittest
 
-'''
-#==========Easy Drive Scripts/Imports============
+# Keep these existing project modules alongside core.py (or on PYTHONPATH).
 import check
 import search
 import google_drive_mounting
 import s3_mounting
-#================================================
-
-#==========Other imports==============
-import unittest
-import sys
-import os
-#=====================================
 
 
-#Function for taking in arguments to read RClone and Letter config files
-def read_input():
-    #Check for 2 arguments, the script being called, and the file
-    if len(sys.argv) < 3:
-        print("Incorrect Command. Please use the following: python core.py <CONF file> <Config Letter>")
-        sys.exit(1) #Stop/exit program 
+def read_input(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 2:
+        raise ValueError(
+            "Usage: python core.py <mount-config.conf path> <driveLetter.conf path>"
+        )
 
-    #sys.argv[0] is the script name already established
-    #sys.argv[1] to grab file from parameter/arguemnt
-    #sys.argv[2] to grab letter config
-    config_path = sys.argv[1]
-    config_letter = sys.argv[2]
-
-    #Check if the file exists or not
+    config_path = os.path.abspath(args[0])
+    letter_path = os.path.abspath(args[1])
     if not os.path.isfile(config_path):
-        raise FileNotFoundError(f"Config file not found: {config_path}") #If not, raise exception
+        raise FileNotFoundError(f"Config file not found: {config_path}")
+    if not os.path.isfile(letter_path):
+        raise FileNotFoundError(f"Drive-letter config file not found: {letter_path}")
+    return config_path, letter_path
 
-    #Return file to main to run program
-    return config_path, config_letter
 
-
-#Function for taking in argument to read established letter
 def read_letter(file):
-    with open(file, "r") as f:
-        letter = f.read().strip() #Read the established letter
-
-    #If greater than 1 character, raise error
-    if len(letter) != 1 or not letter.isalpha():
-        raise ValueError(f"Expected a single letter in {file}, got: {letter!r}")
-    else:
-        return letter #Else, return the letter to main
+    with open(file, "r", encoding="utf-8-sig") as handle:
+        letter = handle.read().strip().upper()
+    if len(letter) != 1 or letter not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+        raise ValueError(f"Expected a single A-Z letter in {file}, got: {letter!r}")
+    return letter
 
 
-#MAIN
-#=============================================================
-if __name__ == "__main__":
-    print("Running tests before starting the program...")
-
-    #Load tests in from the check script
-    loader = unittest.TestLoader()
-    suite = loader.loadTestsFromModule(check)
-    
-    #Run the tests and capture the result object
-    # exit=False ensures the script doesn't close immediately
-    runner = unittest.TextTestRunner(verbosity=1)
-    result = runner.run(suite)
-    
-    #Check if everything passed
-    if result.wasSuccessful():
-        print("\nAll tests passed! Proceeding with the rest of the program...\n")
-        print("Application is now running...")  
-    else:
-        print(f"\nTests failed! "f"({len(result.failures)} failures, "f"{len(result.errors)} errors)",file=sys.stderr,)
-        sys.exit(1)
-
-
-    #Processing file info
-    #=============================================================
-
-    #Grabbing data from arguments
-    rclone_config, letter_config = read_input()
+def main(argv=None):
+    rclone_config, letter_config = read_input(argv)
     letter = read_letter(letter_config)
 
-    #Searching for drive info
+    print("Running tests before starting the program...", flush=True)
+    suite = unittest.TestLoader().loadTestsFromModule(check)
+    result = unittest.TextTestRunner(verbosity=1).run(suite)
+    if not result.wasSuccessful():
+        print(
+            f"Tests failed! ({len(result.failures)} failures, "
+            f"{len(result.errors)} errors)",
+            file=sys.stderr,
+            flush=True,
+        )
+        return 1  # Do not dispatch a mount after failed tests.
+
+    print("All tests passed. Preparing mount...", flush=True)
     drive_name = search.get_mount_name(rclone_config)
     drive_type = search.get_remote_type(rclone_config)
+    print(f"Mounting {drive_name!r}, type={drive_type}, letter={letter}:", flush=True)
 
-    print(drive_name)
-    print(drive_type)
-    print(letter)
-
-    #Determine which mounting process should be ran based on drive type and mounting
     if drive_type == "drive":
-        print("Running Google drive script")
         google_drive_mounting.main(rclone_config, drive_name, letter)
     elif drive_type == "s3":
-        print("Running S3 Script")
         s3_mounting.main(rclone_config, drive_name, letter)
     else:
-        print (f"Remote type {drive_type} is not supported yet!")
-        sys.exit(1)
+        raise ValueError(f"Unsupported remote type: {drive_type!r}")
 
-    #=============================================================
+    # Java checks whether the selected drive actually appears. A zero exit code
+    # alone is not treated as proof that the drive mounted successfully.
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as error:
+        print(f"Mount failed: {error}", file=sys.stderr, flush=True)
+        sys.exit(1)
