@@ -74,7 +74,18 @@ def mount(rclone, config_path, drive_name, letter):
     # rclone mount can create a drive even when its remote is offline. Gate all
     # mount entry points here, before creating a control file or mount process.
     check_remote_access(rclone, config_path, drive_name)
+    session = Path(config_path).resolve().parent
+    # Use a fresh hierarchy even if a caller reuses a config or drive letter.
+    # Retain it after shutdown: an interrupted upload may exist only in cache.
+    try:
+        cache_dir = Path(tempfile.mkdtemp(prefix="cache-", dir=session))
+    except OSError as error:
+        raise RuntimeError(
+            "Could not create an isolated mount cache. "
+            "Check free disk space and session directory permissions. No drive was mounted."
+        ) from error
     print(f"Remote access verified. Starting drive {letter}:...", flush=True)
+    print(f"Mount cache (retained for recovery): {cache_dir}", flush=True)
 
     #Select a local port for this mount's control connection.
     with socket.socket() as reservation:
@@ -97,15 +108,14 @@ def mount(rclone, config_path, drive_name, letter):
         f"{drive_name}:",
         f"{letter}:",
         "--vfs-cache-mode", "writes",
+        "--cache-dir", str(cache_dir),
         "-v",
         "--config", str(config_path),
         "--rc",
         "--rc-addr", f"127.0.0.1:{port}",
     ]
 
-    control_file = (
-        Path(config_path).resolve().parent / "mount-control.json"
-    )
+    control_file = session / "mount-control.json"
 
     process = subprocess.Popen(
         command,
@@ -127,6 +137,7 @@ def mount(rclone, config_path, drive_name, letter):
                         "user": user,
                         "password": password,
                         "pid": process.pid,
+                        "cache_dir": str(cache_dir),
                     },
                     handle,
                 )
