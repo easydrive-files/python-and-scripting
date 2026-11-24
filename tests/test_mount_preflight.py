@@ -74,6 +74,7 @@ class MountPreflightTests(unittest.TestCase):
 
         with patch.object(runtime.subprocess, "run", side_effect=probe), \
                 patch.object(runtime.subprocess, "Popen", side_effect=start), \
+                patch.object(runtime, "check_drive_letter_available"), \
                 patch.object(runtime.socket, "socket") as socket:
             socket.return_value.__enter__.return_value.getsockname.return_value = ("127.0.0.1", 12345)
             runtime.mount("rclone", self.config, "example", "Z")

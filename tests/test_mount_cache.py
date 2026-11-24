@@ -28,6 +28,7 @@ class MountCacheTests(unittest.TestCase):
 
         with contextlib.redirect_stdout(io.StringIO()), \
                 patch.object(runtime, "check_remote_access"), \
+                patch.object(runtime, "check_drive_letter_available"), \
                 patch.object(runtime.socket, "socket") as socket, \
                 patch.object(runtime.subprocess, "Popen", side_effect=start):
             socket.return_value.__enter__.return_value.getsockname.return_value = ("127.0.0.1", 12345)

@@ -1,5 +1,6 @@
 #==========Imports==========
 import base64
+import ctypes
 import http.client
 import json
 import os
@@ -15,6 +16,36 @@ from dotenv import load_dotenv
 #===========================
 
 REMOTE_CHECK_TIMEOUT_SECONDS = 15
+
+
+def _logical_drive_mask():
+    if os.name != "nt":
+        raise OSError("Drive-letter mounting requires Windows.")
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    get_drives = kernel32.GetLogicalDrives
+    get_drives.argtypes = []
+    get_drives.restype = ctypes.c_uint32
+    mask = get_drives()
+    if not mask:
+        raise ctypes.WinError(ctypes.get_last_error())
+    return mask
+
+
+def check_drive_letter_available(letter):
+    if not isinstance(letter, str) or len(letter) != 1 or letter not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+        raise ValueError("Select a drive letter from A to Z.")
+    try:
+        # Inspect assigned letters without opening a potentially offline drive.
+        mask = _logical_drive_mask()
+    except OSError as error:
+        raise RuntimeError(
+            "Could not verify drive-letter availability. No drive was mounted."
+        ) from error
+    if mask & (1 << (ord(letter) - ord("A"))):
+        raise RuntimeError(
+            f"Drive {letter}: is already in use. Please pick a different drive letter. "
+            "No drive was mounted."
+        )
 
 
 def check_remote_access(rclone, config_path, drive_name):
@@ -117,6 +148,9 @@ def mount(rclone, config_path, drive_name, letter):
 
     control_file = session / "mount-control.json"
 
+    # Remote checks and authorization may take time after the UI selection.
+    # Recheck at the last moment, before rclone can create a Windows drive.
+    check_drive_letter_available(letter)
     process = subprocess.Popen(
         command,
         env=env,
