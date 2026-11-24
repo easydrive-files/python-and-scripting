@@ -14,6 +14,49 @@ import urllib.request
 from dotenv import load_dotenv
 #===========================
 
+REMOTE_CHECK_TIMEOUT_SECONDS = 15
+
+
+def check_remote_access(rclone, config_path, drive_name):
+    """Require an authenticated listing before exposing a drive to Windows."""
+    print(f"Checking access to remote {drive_name!r} before mounting...", flush=True)
+    command = [
+        str(rclone), "lsf", f"{drive_name}:",
+        "--config", str(config_path),
+        "--max-depth", "1",
+        "--contimeout", "3s",
+        "--timeout", "5s",
+        "--retries", "1",
+        "--low-level-retries", "1",
+        "--log-level", "ERROR",
+    ]
+    try:
+        # An empty listing is valid. Only a successful exit proves access.
+        # Discard object names; leave rclone's diagnostic errors in the backend log.
+        subprocess.run(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            check=True,
+            timeout=REMOTE_CHECK_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(
+            f"Remote access check timed out after {REMOTE_CHECK_TIMEOUT_SECONDS} seconds. "
+            "Check the storage server and network connection. No drive was mounted."
+        ) from error
+    except subprocess.CalledProcessError as error:
+        raise RuntimeError(
+            "Remote storage is unavailable or access was denied "
+            f"(rclone exit code {error.returncode}). "
+            "Check the server, network, and credentials. No drive was mounted."
+        ) from error
+    except OSError as error:
+        raise RuntimeError(
+            "Could not run the remote access check. "
+            "Check the rclone executable configuration. No drive was mounted."
+        ) from error
+
 
 def rclone_binary():
     load_dotenv(Path(__file__).resolve().parent / ".env")
@@ -28,6 +71,11 @@ def rclone_binary():
 
 
 def mount(rclone, config_path, drive_name, letter):
+    # rclone mount can create a drive even when its remote is offline. Gate all
+    # mount entry points here, before creating a control file or mount process.
+    check_remote_access(rclone, config_path, drive_name)
+    print(f"Remote access verified. Starting drive {letter}:...", flush=True)
+
     #Select a local port for this mount's control connection.
     with socket.socket() as reservation:
         reservation.bind(("127.0.0.1", 0))
