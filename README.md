@@ -117,5 +117,5 @@ Example: http://192.168.0.10:8333
 
 ## License
 
-[LICENSE.md](https://github.com/easydrive-files/readme/blob/main/LICENSE)
+[LICENSE](https://github.com/easydrive-files/readme/blob/main/LICENSE)
 
